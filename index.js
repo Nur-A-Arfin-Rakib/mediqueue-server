@@ -10,7 +10,7 @@ const port = process.env.PORT || 5000
 
 // Middleware
 app.use(cors({
-  origin: [process.env.CLIENT_URL || 'http://localhost:5173', 'https://mediqueue-tutor.vercel.app'],
+ origin: [process.env.CLIENT_URL || 'http://localhost:5173', 'https://mediqueue-client-eight.vercel.app'],
   credentials: true
 }))
 app.use(express.json())
