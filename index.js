@@ -10,9 +10,21 @@ const port = process.env.PORT || 5000
 
 // Middleware
 app.use(cors({
- origin: [process.env.CLIENT_URL || 'http://localhost:5173', 'https://mediqueue-client-eight.vercel.app'],
-  credentials: true
+  origin: function(origin, callback) {
+    const allowed = [
+      'http://localhost:5173',
+      'http://localhost:3000',
+      'https://mediqueue-client-eight.vercel.app',
+      process.env.CLIENT_URL
+    ]
+    if (!origin || allowed.includes(origin)) callback(null, true)
+    else callback(new Error('Not allowed by CORS'))
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
 }))
+app.options('*', cors())
 app.use(express.json())
 
 // MongoDB
@@ -40,7 +52,6 @@ async function run() {
 
     // ── TUTORS ───────────────────────────────────────────
 
-    // Get all tutors (with optional search, date filter, limit)
     app.get('/tutors', async (req, res) => {
       try {
         const { search, startDate, endDate, limit } = req.query
@@ -58,7 +69,6 @@ async function run() {
       } catch (err) { res.status(500).json({ message: err.message }) }
     })
 
-    // Get single tutor
     app.get('/tutors/:id', async (req, res) => {
       try {
         const tutor = await tutorsCol.findOne({ _id: new ObjectId(req.params.id) })
@@ -67,7 +77,6 @@ async function run() {
       } catch (err) { res.status(500).json({ message: err.message }) }
     })
 
-    // Add tutor (private)
     app.post('/tutors', verifyToken, async (req, res) => {
       try {
         const result = await tutorsCol.insertOne({ ...req.body, createdAt: new Date() })
@@ -75,7 +84,6 @@ async function run() {
       } catch (err) { res.status(500).json({ message: err.message }) }
     })
 
-    // Update tutor (private)
     app.put('/tutors/:id', verifyToken, async (req, res) => {
       try {
         const { _id, ...updateData } = req.body
@@ -87,7 +95,6 @@ async function run() {
       } catch (err) { res.status(500).json({ message: err.message }) }
     })
 
-    // Delete tutor (private)
     app.delete('/tutors/:id', verifyToken, async (req, res) => {
       try {
         const result = await tutorsCol.deleteOne({ _id: new ObjectId(req.params.id) })
@@ -95,7 +102,6 @@ async function run() {
       } catch (err) { res.status(500).json({ message: err.message }) }
     })
 
-    // Decrease slot after booking
     app.patch('/tutors/:id/decrease-slot', verifyToken, async (req, res) => {
       try {
         const tutor = await tutorsCol.findOne({ _id: new ObjectId(req.params.id) })
@@ -105,7 +111,6 @@ async function run() {
       } catch (err) { res.status(500).json({ message: err.message }) }
     })
 
-    // My tutors (private - by creator email)
     app.get('/my-tutors', verifyToken, async (req, res) => {
       try {
         const { email } = req.query
@@ -117,7 +122,6 @@ async function run() {
 
     // ── BOOKINGS ─────────────────────────────────────────
 
-    // Create booking (private)
     app.post('/bookings', verifyToken, async (req, res) => {
       try {
         const result = await bookingsCol.insertOne({ ...req.body, createdAt: new Date() })
@@ -125,7 +129,6 @@ async function run() {
       } catch (err) { res.status(500).json({ message: err.message }) }
     })
 
-    // My bookings (private)
     app.get('/my-bookings', verifyToken, async (req, res) => {
       try {
         const { email } = req.query
@@ -135,7 +138,6 @@ async function run() {
       } catch (err) { res.status(500).json({ message: err.message }) }
     })
 
-    // Cancel booking (private)
     app.patch('/bookings/:id/cancel', verifyToken, async (req, res) => {
       try {
         await bookingsCol.updateOne({ _id: new ObjectId(req.params.id) }, { $set: { status: 'cancelled' } })
@@ -146,9 +148,7 @@ async function run() {
     // Health check
     app.get('/', (req, res) => res.json({ message: 'MediQueue API running ✅' }))
 
-  } finally {
-    // Keep connection alive
-  }
+  } finally {}
 }
 
 run().catch(console.dir)
